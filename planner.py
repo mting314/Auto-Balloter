@@ -916,9 +916,25 @@ def main() -> None:
     p_run.add_argument("--renban", action="store_true", help="Treat CSV plan as non-Sumachike Renban")
     p_run.add_argument("--dry-run", action="store_true", help="Stop before 同意して申込み on each job")
     p_run.add_argument("--limit", type=int, default=0, help="Max pending jobs to run (0 = all)")
-    p_run.add_argument("--udid", default=None, help="Booted iOS Simulator UDID")
-    p_run.add_argument("--otp-file", default=None, help="Private OTP handoff file path")
-    p_run.add_argument("--otp-cmd", default=None, help="Trusted local OTP command")
+    p_run.add_argument(
+        "--backend",
+        choices=["ios", "desktop"],
+        default="ios",
+        help="Execution backend: 'ios' (iOS Simulator Appium) or 'desktop' (Desktop Chrome)",
+    )
+    p_run.add_argument(
+        "--interactive-login",
+        action="store_true",
+        help="Desktop backend: pause at member.eplus.jp so you can sign in/enter OTP manually",
+    )
+    p_run.add_argument(
+        "--profile-dir",
+        default=None,
+        help="Desktop backend: persistent Chrome profile directory (e.g. ~/.cache/auto-balloter/chrome-profile)",
+    )
+    p_run.add_argument("--udid", default=None, help="iOS backend: booted iOS Simulator UDID")
+    p_run.add_argument("--otp-file", default=None, help="iOS backend: private OTP handoff file path")
+    p_run.add_argument("--otp-cmd", default=None, help="iOS backend: trusted local OTP command")
 
     p_exp = sub.add_parser("export-csv", help="Export a TOML plan to Google-Sheets-ready CSV")
     p_exp.add_argument("plan", help="Input TOML plan path")
@@ -960,13 +976,24 @@ def main() -> None:
             print("\nNo pending jobs to run.")
             return
 
-        udid = args.udid or detect_booted_iphone_udid()
         prev_acc: Optional[str] = None
-        with IOSSafariAutomator(
-            udid=udid,
-            otp_file=args.otp_file,
-            otp_cmd=args.otp_cmd,
-        ) as auto:
+        if args.backend == "desktop":
+            from main import DesktopChromeAutomator
+
+            automator_ctx: Any = DesktopChromeAutomator(
+                mobile_emulation=False,
+                interactive_login=args.interactive_login,
+                profile_dir=args.profile_dir,
+            )
+        else:
+            udid = args.udid or detect_booted_iphone_udid()
+            automator_ctx = IOSSafariAutomator(
+                udid=udid,
+                otp_file=args.otp_file,
+                otp_cmd=args.otp_cmd,
+            )
+
+        with automator_ctx as auto:
             for job in pending:
                 status, detail = execute_job(
                     auto=auto,

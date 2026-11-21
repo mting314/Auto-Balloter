@@ -36,9 +36,9 @@ uv sync
    ```bash
    uv run main.py --verify-mobile
    ```
-3. Run the balloter:
+3. Run the balloter (for non-Sumachike desktop receptions, pass `--desktop --interactive-login` and optionally a persistent Chrome profile + `--dry-run`):
    ```bash
-   uv run main.py
+   uv run main.py --desktop --interactive-login --profile-dir ~/.cache/auto-balloter/chrome-profile --dry-run
    ```
 4. Wait and enjoy
 
@@ -110,8 +110,9 @@ For multi-account group buys or tracking ballots in Google Sheets, use [`planner
 # Validate a TOML or CSV ballot plan and print an approval table:
 uv run planner.py validate plan.example.toml
 
-# Run pending jobs sequentially grouped by account (logs out between accounts, updates status/receipts in place):
+# Run pending jobs sequentially grouped by account (iOS Simulator or Desktop Chrome):
 uv run planner.py run ~/.cache/auto-balloter/plans/tour.toml --dry-run
+uv run planner.py run ~/.cache/auto-balloter/plans/tour.toml --backend desktop --interactive-login --profile-dir ~/.cache/auto-balloter/chrome-profile --dry-run
 
 # Export a plan (with live status/receipts) to Google-Sheets-ready CSV:
 uv run planner.py export-csv ~/.cache/auto-balloter/plans/tour.toml tour_status.csv
